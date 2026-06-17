@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>MGSA Technology Risk &amp; Controls Dashboard</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --navy:#1B3A5C;--blue:#2E75B6;--purple:#5C3A7A;--teal:#0D6E6E;
+  --text:#1A1A1A;--text2:#595959;--border:#CCCCCC;
+  --bg:#F8F9FA;--bg2:#F2F2F2;
+  --rf:#F4CCCC;--rt:#A61C00;
+  --of:#FCE4D6;--ot:#C55A11;
+  --af:#FFF3CD;--at:#9C6500;
+  --gf:#D9EAD3;--gt:#1E6B3C;
+  --bf:#D6E4F0;--bt:#1B3A5C;
+  --pf:#EDE4F5;--pt:#5C3A7A;
+}
+body{font-family:Arial,Helvetica,sans-serif;font-size:14px;color:var(--text);background:#fff}
+/* PAGE HEADER */
+.pg-hdr{background:var(--navy);display:flex;flex-direction:column}
+.hdr-top{display:flex;justify-content:space-between;align-items:center;padding:14px 24px 0}
+.hdr-org{font-size:11px;font-weight:700;color:rgba(255,255,255,.65);letter-spacing:.1em;text-transform:uppercase}
+.hdr-ref{font-size:11px;color:rgba(255,255,255,.4);letter-spacing:.04em}
+.hdr-main{padding:12px 24px 0}
+.hdr-title{font-size:26px;font-weight:700;color:#fff;letter-spacing:-.3px}
+.hdr-sub{font-size:13px;color:rgba(255,255,255,.65);margin-top:4px}
+.tab-bar{display:flex;padding:0 24px;gap:0;overflow-x:auto;margin-top:12px}
+.tab{padding:12px 20px;font-size:13px;font-weight:700;cursor:pointer;border:none;background:none;color:rgba(255,255,255,.5);border-bottom:3px solid transparent;white-space:nowrap;font-family:Arial,Helvetica,sans-serif;transition:color .15s,border-color .15s}
+.tab:hover{color:rgba(255,255,255,.85)}
+.tab.on{color:#fff;border-bottom-color:rgba(255,255,255,.9)}
+/* PANELS */
+.panel{display:none;padding:24px}
+.panel.on{display:block}
+/* METRICS */
+.mrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:12px;margin-bottom:20px}
+.mc{background:var(--bg);border:.5px solid var(--border);border-radius:6px;padding:14px 16px}
+.ml{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--text2);margin-bottom:4px}
+.mv{font-size:24px;font-weight:700}
+.ms{font-size:11px;color:var(--text2);margin-top:3px}
+/* SECTION */
+.st{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--navy);margin-bottom:10px}
+/* BADGES */
+.badge{display:inline-block;font-size:11px;font-weight:700;padding:3px 9px;border-radius:3px;white-space:nowrap}
+.bc{background:var(--rf);color:var(--rt)}.bh{background:var(--of);color:var(--ot)}
+.bm{background:var(--af);color:var(--at)}.bg{background:var(--gf);color:var(--gt)}
+.bp{background:var(--bf);color:var(--bt)}.bpu{background:var(--pf);color:var(--pt)}
+/* TABLES */
+.tw{overflow-x:auto;border:.5px solid var(--border);border-radius:6px}
+.tw.sh{max-height:500px;overflow-y:auto}
+.dt{width:100%;border-collapse:collapse;font-size:12px}
+.dt th{background:var(--navy);color:#fff;padding:9px 10px;font-weight:700;font-size:11px;text-align:left;position:sticky;top:0;z-index:2;white-space:nowrap;letter-spacing:.05em;text-transform:uppercase}
+.dt td{padding:8px 10px;border-bottom:.5px solid var(--border);vertical-align:top}
+.dt tr:last-child td{border-bottom:none}
+.dt tr:hover td{background:var(--bg2)}
+/* CHARTS */
+.cg{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
+.cb{background:var(--bg);border:.5px solid var(--border);border-radius:6px;padding:14px;margin-bottom:16px}
+.cw{position:relative;width:100%}
+/* HEAT CELLS */
+.rh5{background:#fcebeb;color:var(--rt);font-weight:700;text-align:center}
+.rh4{background:#f7c1c1;color:var(--rt);font-weight:700;text-align:center}
+.rh3{background:var(--af);color:var(--at);font-weight:700;text-align:center}
+.rh2{background:#e8f5e0;color:var(--gt);font-weight:700;text-align:center}
+.rh1{background:var(--gf);color:var(--gt);font-weight:700;text-align:center}
+/* RISK GAUGE */
+.gauge-wrap{display:flex;align-items:center;gap:24px;padding:16px;background:var(--bg);border:.5px solid var(--border);border-radius:6px;margin-bottom:16px;flex-wrap:wrap}
+.gauge-canvas{flex-shrink:0}
+.gauge-detail{flex:1;min-width:200px}
+.gauge-score{font-size:48px;font-weight:700;color:var(--rt);line-height:1}
+.gauge-label{font-size:13px;color:var(--text2);margin-top:4px}
+.gauge-tgt{font-size:12px;color:var(--text2);margin-top:8px}
+/* FBAR */
+.fbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;align-items:center}
+.fbar select,.fbar input{font-size:13px;padding:7px 10px;border-radius:4px;border:.5px solid var(--border);background:#fff;color:var(--text);font-family:Arial,Helvetica,sans-serif}
+.fbar input{min-width:180px}
+/* TOOLTIP */
+.ttp{position:fixed;background:var(--navy);color:#fff;font-size:12px;padding:8px 12px;border-radius:4px;pointer-events:none;opacity:0;z-index:9999;max-width:280px;line-height:1.6;font-family:Arial,Helvetica,sans-serif;transition:opacity .1s}
+/* RISK MATRIX */
+.rm-wrap{overflow-x:auto}
+.rm{border-collapse:collapse;min-width:400px}
+.rm th,.rm td{width:80px;height:56px;text-align:center;border:.5px solid var(--border);font-size:11px;font-weight:700;padding:4px}
+.rm th{background:var(--navy);color:#fff;height:36px;font-size:10px;letter-spacing:.06em;text-transform:uppercase}
+.rm .row-lbl{background:var(--bg);font-weight:700;text-align:left;font-size:11px;padding:4px 8px;color:var(--text2)}
+/* CONTROL BARS */
+.ctrl-bar{display:flex;height:20px;border-radius:3px;overflow:hidden;margin-top:4px;margin-bottom:2px}
+.ctrl-seg{display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;white-space:nowrap;overflow:hidden}
+/* TREATMENT TABLE - score pill */
+.score-pill{display:inline-block;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:700}
+.tl-item{display:flex;gap:10px;margin-bottom:14px;padding-bottom:14px;border-bottom:.5px solid var(--border)}
+.tl-item:last-child{border-bottom:none}
+.tl-dot-col{display:flex;flex-direction:column;align-items:center;gap:0}
+.tl-dot{width:12px;height:12px;border-radius:50%;border:2px solid;flex-shrink:0}
+.tl-line-v{width:2px;flex:1;background:var(--border);margin:2px 5px 0 5px}
+.tl-body{flex:1}
+.tl-date{font-size:10px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:.06em;margin-bottom:2px}
+.tl-title{font-size:13px;font-weight:700;color:var(--text);margin-bottom:2px}
+.tl-desc{font-size:12px;color:var(--text2)}
+</style>
+</head>
+<body>
+<div class="ttp" id="tip"></div>
+
+<div class="pg-hdr">
+  <div class="hdr-top">
+    <div class="hdr-org">MedRetail Group South Africa</div>
+    <div class="hdr-ref">GRC-RISK-2025-019 &nbsp;|&nbsp; Q2 FY2025 &nbsp;|&nbsp; GRC Office &amp; CTO</div>
+  </div>
+  <div class="hdr-main">
+    <div class="hdr-title">Technology Risk &amp; Controls Dashboard</div>
+    <div class="hdr-sub">Board Technology &amp; Risk Committee &nbsp;&bull;&nbsp; 31 risks tracked &nbsp;&bull;&nbsp; 6 critical &nbsp;&bull;&nbsp; Risk appetite score: 74/100 &nbsp;&bull;&nbsp; Target: ≤60 by Q4 FY2025</div>
+  </div>
+  <div class="tab-bar">
+    <button class="tab on" onclick="sw('overview')">Overview</button>
+    <button class="tab" onclick="sw('register')">Risk register</button>
+    <button class="tab" onclick="sw('matrix')">Risk matrix</button>
+    <button class="tab" onclick="sw('controls')">Control effectiveness</button>
+    <button class="tab" onclick="sw('treatment')">Treatment plans</button>
+    <button class="tab" onclick="sw('audit')">Audit findings</button>
+    <button class="tab" onclick="sw('trajectory')">Score trajectory</button>
+  </div>
+</div>
+
+<!-- OVERVIEW -->
+<div class="panel on" id="p-overview">
+  <div class="mrow">
+    <div class="mc"><div class="ml">Risk appetite score</div><div class="mv" style="color:var(--rt)">74<span style="font-size:14px;font-weight:400">/100</span></div><div class="ms">Threshold: ≤60 — BREACHED</div></div>
+    <div class="mc"><div class="ml">Critical risks</div><div class="mv" style="color:var(--rt)">6</div><div class="ms">Score ≥15/25</div></div>
+    <div class="mc"><div class="ml">High risks</div><div class="mv" style="color:var(--ot)">9</div><div class="ms">Score 10–14/25</div></div>
+    <div class="mc"><div class="ml">Moderate risks</div><div class="mv" style="color:var(--at)">11</div><div class="ms">Score 5–9/25</div></div>
+    <div class="mc"><div class="ml">Low risks</div><div class="mv" style="color:var(--gt)">5</div><div class="ms">Score ≤4/25</div></div>
+    <div class="mc"><div class="ml">Overdue treatments</div><div class="mv" style="color:var(--rt)">3</div><div class="ms">Past milestone date</div></div>
+    <div class="mc"><div class="ml">Open audit findings</div><div class="mv" style="color:var(--at)">12</div><div class="ms">3 overdue</div></div>
+    <div class="mc"><div class="ml">Q2 score change</div><div class="mv" style="color:var(--rt)">+6</div><div class="ms">Deteriorating — worst since Q3 FY2024</div></div>
+  </div>
+
+  <div class="gauge-wrap">
+    <canvas class="gauge-canvas" id="gaugeCanvas" width="160" height="160" role="img" aria-label="Gauge showing risk appetite score of 74 out of 100, threshold is 60"></canvas>
+    <div class="gauge-detail">
+      <div class="gauge-score">74</div>
+      <div class="gauge-label">Risk appetite score — Q2 FY2025</div>
+      <div class="gauge-tgt">Board target: ≤60 by Q4 FY2025 &nbsp;|&nbsp; Three conditions must hold simultaneously: ERP resolved, clinical AI suspended, cyber endpoint investment approved</div>
+      <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">
+        <span class="badge bc">6 Critical</span>
+        <span class="badge bh">9 High</span>
+        <span class="badge bm">11 Moderate</span>
+        <span class="badge bg">5 Low</span>
+        <span style="font-size:12px;color:var(--ot);font-weight:700;margin-left:4px">▲ +6 QoQ — deteriorating</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="cg">
+    <div class="cb">
+      <div class="st">Risk score by domain</div>
+      <div class="cw" style="height:220px"><canvas id="domRiskChart" role="img" aria-label="Horizontal bar chart of risk score by domain"></canvas></div>
+    </div>
+    <div class="cb">
+      <div class="st">Risk distribution by severity</div>
+      <div class="cw" style="height:220px"><canvas id="distChart" role="img" aria-label="Donut chart of risks by severity level"></canvas></div>
+    </div>
+  </div>
+  <div class="cg">
+    <div class="cb">
+      <div class="st">Risk score trend — Q1 FY2024 to Q2 FY2025</div>
+      <div class="cw" style="height:200px"><canvas id="trendChart" role="img" aria-label="Line chart of risk appetite score over 6 quarters"></canvas></div>
+    </div>
+    <div class="cb">
+      <div class="st">Control effectiveness by domain</div>
+      <div class="cw" style="height:200px"><canvas id="ctrlChart" role="img" aria-label="Stacked bar chart of control effectiveness by domain"></canvas></div>
+    </div>
+  </div>
+</div>
+
+<!-- RISK REGISTER -->
+<div class="panel" id="p-register">
+  <div class="fbar">
+    <input type="text" id="rsrch" placeholder="Search risk..." oninput="renderReg()">
+    <select id="rfDom" onchange="renderReg()"><option value="">All domains</option></select>
+    <select id="rfSev" onchange="renderReg()"><option value="">All severities</option><option>Critical</option><option>High</option><option>Moderate</option><option>Low</option></select>
+    <select id="rfTrend" onchange="renderReg()"><option value="">All trends</option><option>Deteriorating</option><option>Stable</option><option>Improving</option></select>
+  </div>
+  <div class="tw sh">
+    <table class="dt">
+      <thead><tr>
+        <th style="width:60px">Ref</th>
+        <th style="min-width:160px">Risk</th>
+        <th style="width:130px">Domain</th>
+        <th style="width:70px">Score</th>
+        <th style="width:80px">Severity</th>
+        <th style="width:80px">Trend</th>
+        <th style="width:80px">Owner</th>
+        <th>Treatment / notes</th>
+      </tr></thead>
+      <tbody id="regBody"></tbody>
+    </table>
+  </div>
+  <div style="font-size:12px;color:var(--text2);margin-top:8px" id="regCount"></div>
+</div>
+
+<!-- RISK MATRIX -->
+<div class="panel" id="p-matrix">
+  <p style="font-size:13px;color:var(--text2);margin-bottom:16px">Risk matrix plots likelihood (1–5) against impact (1–5). Risk score = likelihood × impact. Scores ≥15 are Critical; 10–14 High; 5–9 Moderate; ≤4 Low. Each cell shows risks currently at that position.</p>
+  <div class="rm-wrap">
+    <table class="rm" id="rmTable">
+      <thead><tr>
+        <th style="width:100px;text-align:left;background:var(--bg);color:var(--text2)">Likelihood →<br>Impact ↓</th>
+        <th>1 — Rare</th><th>2 — Unlikely</th><th>3 — Possible</th><th>4 — Likely</th><th>5 — Almost certain</th>
+      </tr></thead>
+      <tbody id="rmBody"></tbody>
+    </table>
+  </div>
+  <p style="font-size:12px;color:var(--text2);margin-top:10px">Hover a cell to see risk names. The most dangerous quadrant (top-right) contains R02 Ransomware and R05 Clinical AI — both with score 15/25 or above. R01 ERP and R22 POS delay are at 20/25.</p>
+</div>
+
+<!-- CONTROL EFFECTIVENESS -->
+<div class="panel" id="p-controls">
+  <div class="mrow" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">
+    <div class="mc"><div class="ml">Controls assessed</div><div class="mv">48</div><div class="ms">Across 8 domains</div></div>
+    <div class="mc"><div class="ml">Effective</div><div class="mv" style="color:var(--gt)">22</div><div class="ms">46%</div></div>
+    <div class="mc"><div class="ml">Partially effective</div><div class="mv" style="color:var(--at)">14</div><div class="ms">29%</div></div>
+    <div class="mc"><div class="ml">Ineffective</div><div class="mv" style="color:var(--ot)">8</div><div class="ms">17%</div></div>
+    <div class="mc"><div class="ml">Not in place</div><div class="mv" style="color:var(--rt)">4</div><div class="ms">8% — critical gap</div></div>
+  </div>
+  <div class="tw">
+    <table class="dt">
+      <thead><tr>
+        <th style="min-width:180px">Control</th>
+        <th style="width:130px">Domain</th>
+        <th style="width:90px">Effectiveness</th>
+        <th style="width:120px">Coverage</th>
+        <th style="width:80px">Owner</th>
+        <th>Gap / action required</th>
+      </tr></thead>
+      <tbody id="ctrlBody"></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- TREATMENT PLANS -->
+<div class="panel" id="p-treatment">
+  <div class="mrow">
+    <div class="mc"><div class="ml">Treatment actions</div><div class="mv">38</div><div class="ms">Across 6 critical risks</div></div>
+    <div class="mc"><div class="ml">On schedule</div><div class="mv" style="color:var(--gt)">22</div><div class="ms">58%</div></div>
+    <div class="mc"><div class="ml">At risk</div><div class="mv" style="color:var(--at)">13</div><div class="ms">34%</div></div>
+    <div class="mc"><div class="ml">Overdue</div><div class="mv" style="color:var(--rt)">3</div><div class="ms">8% — requires escalation</div></div>
+  </div>
+  <div id="treatmentCards"></div>
+</div>
+
+<!-- AUDIT FINDINGS -->
+<div class="panel" id="p-audit">
+  <div class="mrow">
+    <div class="mc"><div class="ml">Open findings</div><div class="mv">12</div><div class="ms">All active</div></div>
+    <div class="mc"><div class="ml">Overdue</div><div class="mv" style="color:var(--rt)">3</div><div class="ms">Past remediation date</div></div>
+    <div class="mc"><div class="ml">Closure rate Q2</div><div class="mv" style="color:var(--rt)">61%</div><div class="ms">Target: 80% — declining</div></div>
+    <div class="mc"><div class="ml">New Q2 findings</div><div class="mv" style="color:var(--at)">4</div><div class="ms">Outpacing closures</div></div>
+    <div class="mc"><div class="ml">Avg days open</div><div class="mv">84</div><div class="ms">Target: ≤45 days</div></div>
+  </div>
+  <div class="cb">
+    <div class="st">Audit finding age distribution</div>
+    <div class="cw" style="height:160px"><canvas id="auditAgeChart" role="img" aria-label="Bar chart of audit finding age distribution"></canvas></div>
+  </div>
+  <div class="tw">
+    <table class="dt">
+      <thead><tr>
+        <th style="width:60px">Ref</th>
+        <th style="min-width:200px">Finding</th>
+        <th style="width:120px">System</th>
+        <th style="width:80px">Severity</th>
+        <th style="width:90px">Raised</th>
+        <th style="width:100px">Due date</th>
+        <th style="width:80px">Status</th>
+        <th>Owner &amp; action</th>
+      </tr></thead>
+      <tbody>
+        <tr><td style="font-weight:700;color:var(--rt)">A-04</td><td>SAST pipeline not covering critical code paths (Rx dispensing API, payment processing)</td><td>DevSecOps</td><td><span class="badge bc">Critical</span></td><td>Jan 2025</td><td style="color:var(--rt);font-weight:700">Mar 2025 — OVERDUE</td><td><span class="badge bc">Overdue</span></td><td>VP Engineering — R8M injection unlocks; SAST 85% by Sep 2025</td></tr>
+        <tr><td style="font-weight:700;color:var(--rt)">A-07</td><td>No MDR (Managed Detection &amp; Response) service covering retail endpoint estate</td><td>Cyber / EDR</td><td><span class="badge bc">Critical</span></td><td>Feb 2025</td><td style="color:var(--rt);font-weight:700">Apr 2025 — OVERDUE</td><td><span class="badge bc">Overdue</span></td><td>CISO — R18M investment decision required at July Board meeting</td></tr>
+        <tr><td style="font-weight:700;color:var(--rt)">A-11</td><td>23 orphaned admin accounts in SAP ERP — active access control failure; not disabled</td><td>SAP ERP</td><td><span class="badge bc">Critical</span></td><td>Nov 2024</td><td style="color:var(--rt);font-weight:700">Jan 2025 — OVERDUE</td><td><span class="badge bc">Overdue</span></td><td>CISO — single afternoon task; no excuse for two-quarter delay; due 6 June 2025</td></tr>
+        <tr><td style="font-weight:700">A-12</td><td>No rate limiting configured on Azure APIM clinical integration endpoints</td><td>API Gateway</td><td><span class="badge bh">High</span></td><td>Mar 2025</td><td>30 Jun 2025</td><td><span class="badge bm">In progress</span></td><td>VP Engineering + CISO — thresholds agreed; staging test by 20 Jun; prod 30 Jun</td></tr>
+        <tr><td style="font-weight:700">A-09</td><td>Azure MSA contains no SLA penalty clause — no commercial remedy for outage</td><td>Azure MSA</td><td><span class="badge bh">High</span></td><td>Jan 2025</td><td>31 Aug 2025</td><td><span class="badge bm">Negotiating</span></td><td>Legal + CPO — credit mechanism for Africa South region; Microsoft resistance expected</td></tr>
+        <tr><td style="font-weight:700">A-01</td><td>ERP change management process bypassed — emergency changes without CAB approval</td><td>SAP ERP</td><td><span class="badge bh">High</span></td><td>Oct 2024</td><td>Dec 2024</td><td><span class="badge bg">Closed</span></td><td>CTO — CAB process reinstated; emergency change template approved Nov 2024</td></tr>
+        <tr><td style="font-weight:700">A-02</td><td>DR test not completed for DC-3 WMS — last test November 2023 (>18 months)</td><td>DC-3 WMS</td><td><span class="badge bh">High</span></td><td>Feb 2025</td><td>30 Jun 2025</td><td><span class="badge bm">Scheduled</span></td><td>VP Infrastructure — DR test scheduled post-incident resolution; Jun 2025</td></tr>
+        <tr><td style="font-weight:700">A-03</td><td>AI model deployment without governance approval — HR screening + marketing GenAI</td><td>AI Platform</td><td><span class="badge bc">Critical</span></td><td>May 2025</td><td>31 Jul 2025</td><td><span class="badge bm">In progress</span></td><td>CDO — Ethics Panel constitution Aug 2025; governance pathways initiated</td></tr>
+        <tr><td style="font-weight:700">A-05</td><td>Loyalty platform data retention exceeds POPIA maximum — 7yr vs 3yr threshold</td><td>Loyalty platform</td><td><span class="badge bc">Critical</span></td><td>Mar 2025</td><td>31 Jul 2025</td><td><span class="badge bm">In progress</span></td><td>CDO + GRC — retention tooling vendor selected May; purge July; IO response June</td></tr>
+        <tr><td style="font-weight:700">A-06</td><td>POPIA Information Officer not appointed — statutory obligation outstanding since Jul 2021</td><td>POPIA / GRC</td><td><span class="badge bc">Critical</span></td><td>May 2025</td><td>6 Jun 2025</td><td><span class="badge bm">In progress</span></td><td>CEO — circular board resolution 6 June 2025; Company Secretary to register</td></tr>
+        <tr><td style="font-weight:700">A-08</td><td>POS firmware end-of-support — 110 stores without security patches or vendor support</td><td>POS network</td><td><span class="badge bc">Critical</span></td><td>Apr 2025</td><td>30 May 2025</td><td><span class="badge bm">In progress</span></td><td>CISO — network segmentation 30 May; Darktrace extension; Ingenico supply 30 Jun</td></tr>
+        <tr><td style="font-weight:700">A-10</td><td>ERP programme director vacancy — no accountable leader during critical Q3 recovery</td><td>SAP ERP / PMO</td><td><span class="badge bh">High</span></td><td>May 2025</td><td>10 Jul 2025</td><td><span class="badge bm">Recruiting</span></td><td>CTO — internal candidate from cloud programme; in place before Board 14 July</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- TRAJECTORY -->
+<div class="panel" id="p-trajectory">
+  <div class="mrow">
+    <div class="mc"><div class="ml">Q2 FY2025 (current)</div><div class="mv" style="color:var(--rt)">74</div><div class="ms">Threshold breached +14pts</div></div>
+    <div class="mc"><div class="ml">Q3 target (projected)</div><div class="mv" style="color:var(--at)">≤62</div><div class="ms">If all Q3 actions execute</div></div>
+    <div class="mc"><div class="ml">Q4 target (annual)</div><div class="mv" style="color:var(--gt)">≤60</div><div class="ms">Board commitment — all conditions</div></div>
+    <div class="mc"><div class="ml">Target never achieved</div><div class="mv" style="color:var(--rt)">6 qtr</div><div class="ms">Score has never been below 60</div></div>
+  </div>
+  <div class="cb">
+    <div class="st">Risk score trajectory — Q1 FY2024 to Q4 FY2025 (projected)</div>
+    <div class="cw" style="height:280px"><canvas id="trajChart" role="img" aria-label="Line chart showing risk score trajectory and projections to Q4 FY2025"></canvas></div>
+  </div>
+  <div class="st" style="margin-top:4px">Three conditions that must hold simultaneously to reach ≤60 by Q4</div>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-bottom:16px">
+    <div style="background:var(--bg);border:.5px solid var(--border);border-left:4px solid var(--rt);border-radius:6px;padding:14px">
+      <div style="font-size:12px;font-weight:700;color:var(--rt);text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px">Condition 1 — ERP resolved</div>
+      <div style="font-size:12px;color:var(--text2)">ERP resolved under Option A or C by Q3 2025. Option A: health check positive 15 July; go-live Q4. Option C: termination decided July; cloud-native assessment underway. Either outcome closes the R01 risk treatment.</div>
+      <div style="margin-top:8px"><span class="badge bm">Gate: 14 July Board</span></div>
+    </div>
+    <div style="background:var(--bg);border:.5px solid var(--border);border-left:4px solid var(--rt);border-radius:6px;padding:14px">
+      <div style="font-size:12px;font-weight:700;color:var(--rt);text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px">Condition 2 — Clinical AI suspended and governed</div>
+      <div style="font-size:12px;color:var(--text2)">Both suspended clinical models remain suspended until full Tier 1 governance pathway complete. Reactivation assessment Q4 2025 at earliest. Technical access lock confirmed within 48 hours. Ethics Panel approves pathway.</div>
+      <div style="margin-top:8px"><span class="badge bc">Gate: 23 May technical lock</span></div>
+    </div>
+    <div style="background:var(--bg);border:.5px solid var(--border);border-left:4px solid var(--at);border-radius:6px;padding:14px">
+      <div style="font-size:12px;font-weight:700;color:var(--at);text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px">Condition 3 — Cyber investment approved and deployed</div>
+      <div style="font-size:12px;color:var(--text2)">R18M cyber endpoint investment approved at July Board. CISO executes accelerated EDR deployment from August. 75% store coverage by December 2025. MDR service deployed to full estate by Q4.</div>
+      <div style="margin-top:8px"><span class="badge bm">Gate: 14 July Board</span></div>
+    </div>
+  </div>
+
+  <div class="st">Score reduction pathway — Q2 to Q4 FY2025</div>
+  <div class="tw">
+    <table class="dt">
+      <thead><tr>
+        <th style="width:120px">Period</th>
+        <th style="width:80px">Score</th>
+        <th style="width:80px">Change</th>
+        <th>Key risks closed or downgraded</th>
+        <th style="width:100px">Condition</th>
+      </tr></thead>
+      <tbody>
+        <tr><td style="font-weight:700">Q2 FY2025 (now)</td><td style="font-weight:700;color:var(--rt)">74</td><td style="color:var(--rt);font-weight:700">+6 (worst)</td><td>R05 Clinical AI incident raised; R22 POS delay scored; R02 cyber deteriorated</td><td><span class="badge bc">Threshold breach</span></td></tr>
+        <tr><td style="font-weight:700">Q3 FY2025</td><td style="font-weight:700;color:var(--at)">≤62</td><td style="color:var(--gt);font-weight:700">−12 target</td><td>R01 ERP resolves; R05 AI suspended + governed; R11 POS firmware segmented; R07 POPIA remediation active; R02 EDR deployment 40% stores</td><td><span class="badge bm">All Q3 actions execute</span></td></tr>
+        <tr><td style="font-weight:700">Q4 FY2025</td><td style="font-weight:700;color:var(--gt)">≤60</td><td style="color:var(--gt);font-weight:700">−2 target</td><td>R02 EDR 75% stores; R07 POPIA full compliance; R22 POS 60% completion; R08 cloud resilience improved; Audit findings A-04, A-07 closed</td><td><span class="badge bg">Board annual commitment</span></td></tr>
+        <tr><td style="font-weight:700">Q1 FY2026</td><td style="font-weight:700;color:var(--gt)">≤55</td><td style="color:var(--gt);font-weight:700">−5 aspiration</td><td>ERP legacy retired; AI governance Level 4 confirmed; EDR 90% stores; MDR service operational; all overdue audit findings closed</td><td><span class="badge bg">FY2026 target</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+const NAVY='#1B3A5C';
+function sw(id){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('on'));
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('on'));
+  document.getElementById('p-'+id).classList.add('on');
+  const ids=['overview','register','matrix','controls','treatment','audit','trajectory'];
+  document.querySelectorAll('.tab')[ids.indexOf(id)].classList.add('on');
+}
+const TIP=document.getElementById('tip');
+function showTip(e,msg){TIP.innerHTML=msg;TIP.style.opacity=1;TIP.style.left=(e.clientX+14)+'px';TIP.style.top=(e.clientY-8)+'px'}
+function hideTip(){TIP.style.opacity=0}
+
+/* GAUGE */
+(function(){
+  const c=document.getElementById('gaugeCanvas'),ctx=c.getContext('2d');
+  const cx=80,cy=90,r=65,score=74,max=100,thresh=60;
+  const startA=Math.PI*0.75,endA=Math.PI*0.25+Math.PI;
+  const range=endA-startA;
+  // Background arc
+  ctx.beginPath();ctx.arc(cx,cy,r,startA,startA+range);ctx.strokeStyle='#e8e8e8';ctx.lineWidth=14;ctx.lineCap='round';ctx.stroke();
+  // Threshold arc (green zone 0-60)
+  const threshA=startA+range*(thresh/max);
+  ctx.beginPath();ctx.arc(cx,cy,r,startA,threshA);ctx.strokeStyle='#97C459';ctx.lineWidth=14;ctx.stroke();
+  // Amber zone 60-70
+  const amberA=startA+range*(70/max);
+  ctx.beginPath();ctx.arc(cx,cy,r,threshA,amberA);ctx.strokeStyle='#EF9F27';ctx.lineWidth=14;ctx.stroke();
+  // Red zone 70+
+  const scoreA=startA+range*(score/max);
+  ctx.beginPath();ctx.arc(cx,cy,r,amberA,scoreA);ctx.strokeStyle='#E24B4A';ctx.lineWidth=14;ctx.stroke();
+  // Threshold tick
+  ctx.save();ctx.translate(cx,cy);ctx.rotate(threshA);
+  ctx.strokeStyle='#fff';ctx.lineWidth=3;
+  ctx.beginPath();ctx.moveTo(r-14,0);ctx.lineTo(r+2,0);ctx.stroke();ctx.restore();
+  // Score label
+  ctx.fillStyle='#1A1A1A';ctx.font='700 28px Arial';ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.fillText(score,cx,cy-6);
+  ctx.fillStyle='#595959';ctx.font='11px Arial';ctx.fillText('/100',cx,cy+18);
+  ctx.fillStyle='#A61C00';ctx.font='700 11px Arial';ctx.fillText('THRESHOLD BREACH',cx,cy+34);
+})();
+
+/* Overview Charts */
+new Chart(document.getElementById('domRiskChart'),{type:'bar',data:{labels:['AI & governance','Cyber & security','ERP & finance','Retail & POS','Cloud & infra','POPIA & legal','Supply chain','HR & ops'],datasets:[{data:[18,16,20,14,12,10,8,6],backgroundColor:['#E24B4A','#E24B4A','#E24B4A','#EF9F27','#EF9F27','#EF9F27','#FFF3CD','#D9EAD3'],borderWidth:0}]},options:{responsive:true,maintainAspectRatio:false,indexAxis:'y',plugins:{legend:{display:false}},scales:{x:{max:25,grid:{color:'rgba(0,0,0,0.05)'},ticks:{color:'#595959',font:{size:11}}},y:{grid:{display:false},ticks:{color:'#595959',font:{size:10}}}}}});
+new Chart(document.getElementById('distChart'),{type:'doughnut',data:{labels:['Critical (≥15)','High (10–14)','Moderate (5–9)','Low (≤4)'],datasets:[{data:[6,9,11,5],backgroundColor:['#E24B4A','#EF9F27','#FFF3CD','#97C459'],borderWidth:1,borderColor:'#fff'}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}}}});
+new Chart(document.getElementById('trendChart'),{type:'line',data:{labels:['Q1 FY24','Q2 FY24','Q3 FY24','Q4 FY24','Q1 FY25','Q2 FY25'],datasets:[{label:'Risk score',data:[62,66,68,65,68,74],borderColor:'#E24B4A',backgroundColor:'rgba(228,75,74,.08)',borderWidth:2.5,pointBackgroundColor:'#E24B4A',pointRadius:4,fill:true,tension:.3},{label:'Threshold',data:[60,60,60,60,60,60],borderColor:'#1E6B3C',borderWidth:1.5,borderDash:[6,4],pointRadius:0}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{min:50,max:80,grid:{color:'rgba(0,0,0,0.05)'},ticks:{color:'#595959',font:{size:11}}},x:{grid:{display:false},ticks:{color:'#595959',font:{size:11}}}}}});
+new Chart(document.getElementById('ctrlChart'),{type:'bar',data:{labels:['AI gov.','Cyber','ERP','POS/Retail','Cloud','POPIA','Supply','HR'],datasets:[{label:'Effective',data:[1,3,2,2,4,2,3,5],backgroundColor:'#97C459',borderWidth:0},{label:'Partial',data:[2,2,2,2,2,3,2,1],backgroundColor:'#FFF3CD',borderWidth:0},{label:'Ineffective',data:[3,2,2,1,1,1,1,0],backgroundColor:'#EF9F27',borderWidth:0},{label:'Not in place',data:[2,1,1,0,0,0,0,0],backgroundColor:'#E24B4A',borderWidth:0}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{stacked:true,grid:{display:false},ticks:{color:'#595959',font:{size:11}}},y:{stacked:true,grid:{color:'rgba(0,0,0,0.05)'},ticks:{color:'#595959',font:{size:11}}}}}});
+
+/* Risk Register */
+const RISKS=[
+  {ref:'R01',name:'ERP programme failure',dom:'ERP & finance',score:20,sev:'Critical',trend:'Stable',owner:'CTO',note:'38% complete; 312 defects; health check 15 July gates go-live. R01 closes on ERP resolution.'},
+  {ref:'R02',name:'Ransomware — retail network',dom:'Cyber & security',score:15,sev:'Critical',trend:'Deteriorating',owner:'CISO',note:'EDR at 41%; 110 EOS stores unpatched. R18M investment approved July. MDR service Q4.'},
+  {ref:'R05',name:'Clinical AI harm',dom:'AI & governance',score:20,sev:'Critical',trend:'Stable',owner:'CMIO/CDO',note:'Model suspended 14 May. 3 patient dosage events. Governance pathway Q4. Technical lock 48hrs.'},
+  {ref:'R06',name:'AI governance deficit',dom:'AI & governance',score:16,sev:'Critical',trend:'Improving',owner:'CDO',note:'Ethics Panel Aug 2025. 5 ungoverned models. HR screening suspended. Level 4 target Q1 2026.'},
+  {ref:'R07',name:'POPIA regulatory enforcement',dom:'POPIA & legal',score:16,sev:'Critical',trend:'Stable',owner:'GRC/CDO',note:'Loyalty 7yr retention. Regulator enquiry active. IO appointment 6 June. Purge July 2025.'},
+  {ref:'R08',name:'Cloud platform single-cloud concentration',dom:'Cloud & infra',score:15,sev:'Critical',trend:'Stable',owner:'VP Infra',note:'Single Azure region; no secondary failover. Multi-cloud R12M approved July. AWS secondary Q4.'},
+  {ref:'R09',name:'POPIA cross-border data transfer',dom:'POPIA & legal',score:12,sev:'High',trend:'Stable',owner:'GRC/Legal',note:'Offshore inference APIs not assessed under POPIA s72. Assessment by Sep 2025.'},
+  {ref:'R10',name:'ERP data migration failure',dom:'ERP & finance',score:12,sev:'High',trend:'Deteriorating',owner:'CTO',note:'340K record backlog. October dry run at risk. Decision by 6 July on resource injection.'},
+  {ref:'R11',name:'POS end-of-support firmware',dom:'Retail & POS',score:12,sev:'High',trend:'Improving',owner:'CISO',note:'110 stores. Segmentation 30 May. Darktrace extension. 50 stores hardware-replaced Aug.'},
+  {ref:'R12',name:'DevSecOps SAST coverage gap',dom:'Cyber & security',score:10,sev:'High',trend:'Improving',owner:'VP Eng',note:'61% SAST. High-risk paths priority. Wave 3 engineers redirect. R8M injection. 85% target Sep.'},
+  {ref:'R13',name:'AI bias and fairness — all models',dom:'AI & governance',score:12,sev:'High',trend:'Stable',owner:'CDO',note:'7 of 14 models untested. SA-calibrated framework by Jul. All 14 tested by Oct 2025.'},
+  {ref:'R14',name:'Audit finding closure rate decline',dom:'HR & ops',score:10,sev:'High',trend:'Deteriorating',owner:'GRC',note:'61% closure rate declining. Escalation protocol. ExCo personal accountability Q3.'},
+  {ref:'R15',name:'POPIA subject rights — AI',dom:'POPIA & legal',score:8,sev:'Moderate',trend:'Improving',owner:'CDO/IO',note:'No data subject rights process for AI. IO to publish process by Aug 2025.'},
+  {ref:'R16',name:'Third-party vendor AI bias',dom:'AI & governance',score:10,sev:'High',trend:'Stable',owner:'CDO',note:'HR model vendor bias failure. Vendor AI procurement standard to be published. Ethics Panel.'},
+  {ref:'R17',name:'Clinical AI reactivation pressure',dom:'AI & governance',score:10,sev:'High',trend:'Stable',owner:'CMIO',note:'Facility lead pressure to reactivate before pathway complete. CDO must hold standard.'},
+  {ref:'R18',name:'ERP scope overrun — Phase 3',dom:'ERP & finance',score:8,sev:'Moderate',trend:'Stable',owner:'CTO',note:'R8-12M scope reduction required. New PD to agree with CDO and CFO by 25 July.'},
+  {ref:'R19',name:'eCommerce go-live dependency',dom:'Cloud & infra',score:8,sev:'Moderate',trend:'Improving',owner:'CDO',note:'DevSecOps CI/CD not to eCommerce. Loyalty-AI integration sprint. Target Sep go-live.'},
+  {ref:'R20',name:'DC-3 WMS outage recurrence',dom:'Supply chain',score:8,sev:'Moderate',trend:'Deteriorating',owner:'VP Infra',note:'Active outage 22 May. Recurring batch latency 3 quarters. RCA in 14 days. DR test Jun.'},
+  {ref:'R21',name:'HR screening candidate CCMA',dom:'POPIA & legal',score:8,sev:'Moderate',trend:'Stable',owner:'Legal/CHRO',note:'6-month CCMA window approaching. Full 847 re-evaluation. Vendor CPA claim documented.'},
+  {ref:'R22',name:'POS network refresh delay',dom:'Retail & POS',score:20,sev:'Critical',trend:'Stable',owner:'VP Retail',note:'29% complete. NCR Voyix 14-week delay. Ingenico RFP by 30 June. 60% target Dec 2025.'},
+  {ref:'R23',name:'Azure SLA no penalty clause',dom:'Cloud & infra',score:8,sev:'Moderate',trend:'Stable',owner:'Legal/CPO',note:'Audit A-09. MSA renewal negotiation. Credit mechanism for outage; Microsoft resistance.'},
+  {ref:'R24',name:'Shadow AI — ungoverned deployments',dom:'AI & governance',score:8,sev:'Moderate',trend:'Improving',owner:'CDO',note:'Warehouse anomaly detector + GenAI marketing. Scope contained. Governance pathways Oct.'},
+  {ref:'R25',name:'SuccessFactors payroll integration',dom:'HR & ops',score:6,sev:'Moderate',trend:'Stable',owner:'CHRO/CTO',note:'Payroll delays at 650 stores. Root cause: ERP instability or integration fault. 14-day diagnosis.'},
+  {ref:'R26',name:'Legacy ERP admin account exposure',dom:'ERP & finance',score:6,sev:'Moderate',trend:'Improving',owner:'CISO',note:'Audit A-11. 23 accounts. Single afternoon task. Due 6 June 2025 — overdue for 2 quarters.'},
+  {ref:'R27',name:'POPIA privacy impact assessments',dom:'POPIA & legal',score:6,sev:'Moderate',trend:'Improving',owner:'CDO/IO',note:'Incomplete for 5 models. IO to complete all assessments by Sep 2025.'},
+  {ref:'R28',name:'Network connectivity — 23 stores',dom:'Cloud & infra',score:6,sev:'Moderate',trend:'Stable',owner:'VP Infra',note:'Below 10Mbps WAN threshold. ISP breach notices. CISO security monitoring gap check.'},
+  {ref:'R29',name:'ERP SI partner contractual dispute',dom:'ERP & finance',score:6,sev:'Moderate',trend:'Stable',owner:'CPO/Legal',note:'Fixed-price conversion required by 31 July. Leverage: alternative SI engagement.'},
+  {ref:'R30',name:'Cloud Wave 3 on-hold cost',dom:'Cloud & infra',score:4,sev:'Low',trend:'Stable',owner:'VP Infra',note:'Wave 3 deferred pending ERP decision. No active risk; cost of delay R2M per quarter.'},
+  {ref:'R31',name:'Legacy middleware decommission',dom:'Cloud & infra',score:4,sev:'Low',trend:'Improving',owner:'VP Infra',note:'Retirement Q3 2025. Azure API gateway replacing. PMO tracking. On schedule.'},
+];
+const allDoms=[...new Set(RISKS.map(r=>r.dom))].sort();
+const rfD=document.getElementById('rfDom');
+allDoms.forEach(d=>{const o=document.createElement('option');o.value=d;o.textContent=d;rfD.appendChild(o);});
+const sbc={'Critical':'bc','High':'bh','Moderate':'bm','Low':'bg'};
+const trc={'Deteriorating':'▼','Stable':'→','Improving':'▲'};
+const tcc={'Deteriorating':'var(--rt)','Stable':'var(--at)','Improving':'var(--gt)'};
+function renderReg(){
+  const q=(document.getElementById('rsrch').value||'').toLowerCase();
+  const fd=rfD.value,fs=document.getElementById('rfSev').value,ft=document.getElementById('rfTrend').value;
+  const f=RISKS.filter(r=>(!q||r.name.toLowerCase().includes(q)||r.ref.toLowerCase().includes(q))&&(!fd||r.dom===fd)&&(!fs||r.sev===fs)&&(!ft||r.trend===ft));
+  document.getElementById('regBody').innerHTML=f.map(r=>`<tr>
+    <td style="font-weight:700">${r.ref}</td>
+    <td style="font-weight:700">${r.name}</td>
+    <td style="font-size:12px;color:var(--text2)">${r.dom}</td>
+    <td style="text-align:center;font-weight:700;font-size:13px">${r.score}/25</td>
+    <td><span class="badge ${sbc[r.sev]}">${r.sev}</span></td>
+    <td style="font-weight:700;color:${tcc[r.trend]}">${trc[r.trend]} ${r.trend}</td>
+    <td style="font-size:12px">${r.owner}</td>
+    <td style="font-size:12px;color:var(--text2)">${r.note}</td>
+  </tr>`).join('');
+  document.getElementById('regCount').textContent=f.length+' of '+RISKS.length+' risks shown';
+}
+renderReg();
+
+/* Risk Matrix */
+const MATRIX_RISKS={
+  '5-4':['R01 ERP failure (20)','R22 POS delay (20)'],
+  '5-3':['R05 Clinical AI (20)'],
+  '4-4':['R02 Ransomware (15)'],
+  '4-3':['R06 AI governance (16)','R07 POPIA (16)'],
+  '3-4':['R08 Cloud concentration (15)'],
+  '3-3':['R09 Cross-border (12)','R10 Data migration (12)','R13 AI bias (12)','R11 POS firmware (12)'],
+  '4-2':['R12 SAST coverage (10)','R14 Audit closure (10)','R16 Vendor AI (10)','R17 Clinical pressure (10)'],
+  '3-2':['R15 POPIA AI rights (8)','R18 ERP scope (8)','R19 eComm go-live (8)','R20 DC-3 outage (8)'],
+  '2-3':['R21 HR CCMA (8)'],
+  '2-2':['R23 Azure SLA (8)','R24 Shadow AI (8)'],
+  '2-1':['R25 Payroll (6)','R26 Admin accounts (6)','R27 PIAs (6)','R28 WAN (6)'],
+  '1-2':['R29 SI dispute (6)'],
+  '1-1':['R30 Wave 3 cost (4)','R31 Middleware (4)'],
+};
+const RM_COLS=['1 — Rare','2 — Unlikely','3 — Possible','4 — Likely','5 — Almost certain'];
+const RM_ROWS=['5 — Catastrophic','4 — Major','3 — Significant','2 — Moderate','1 — Minor'];
+const cellBg=(l,i)=>{const s=l*i;return s>=15?'#fcebeb':s>=10?'#FCE4D6':s>=5?'#FFF9E6':'#F2F2F2';};
+const rmBody=document.getElementById('rmBody');
+for(let i=5;i>=1;i--){
+  let row=`<tr><td class="row-lbl">${RM_ROWS[5-i]}</td>`;
+  for(let l=1;l<=5;l++){
+    const key=`${l}-${i}`;
+    const risks=MATRIX_RISKS[key]||[];
+    const bg=cellBg(l,i);
+    const tc=l*i>=15?'var(--rt)':l*i>=10?'var(--ot)':l*i>=5?'var(--at)':'var(--text2)';
+    row+=`<td style="background:${bg};color:${tc};font-size:10px;cursor:${risks.length?'help':'default'};vertical-align:middle" onmouseenter="${risks.length?`showTip(event,'<strong>${l}×${i}=${l*i}</strong><br>${risks.join('<br>')}')`:''}" onmouseleave="hideTip()">${l*i>0?`<span style="font-weight:700">${l*i}</span>`:''}${risks.length?`<br><span style="font-size:9px">${risks.length} risk${risks.length>1?'s':''}</span>`:''}`;
+    row+='</td>';
+  }
+  row+='</tr>';
+  rmBody.innerHTML+=row;
+}
+
+/* Controls */
+const CTRLS=[
+  {name:'AI Ethics Panel & governance structure',dom:'AI & governance',eff:'Not in place',cov:'0%',owner:'CDO',gap:'Panel does not exist; constitution August 2025; all AI model approvals blocked until operational'},
+  {name:'AI model deployment governance pathway',dom:'AI & governance',eff:'Partially effective',cov:'64%',owner:'CDO',gap:'9 of 14 models governed; 5 ungoverned; governance pathways for 5 models initiated July 2025'},
+  {name:'AI bias testing — South African framework',dom:'AI & governance',eff:'Not in place',cov:'50%',owner:'CDO',gap:'7 models untested; testing not SA-calibrated; specialist firm engaged July; all 14 tested Oct'},
+  {name:'Clinical AI human override protocol',dom:'AI & governance',eff:'Ineffective',cov:'20%',owner:'CMIO/CDO',gap:'Override nominally required but not trained or workflow-embedded; model suspended pending fix'},
+  {name:'EDR endpoint detection — retail estate',dom:'Cyber & security',eff:'Partially effective',cov:'41%',owner:'CISO',gap:'41% coverage vs 90% target; R18M investment required; 75% by Dec 2025 with July approval'},
+  {name:'MDR managed detection & response',dom:'Cyber & security',eff:'Not in place',cov:'0%',owner:'CISO',gap:'Audit A-07 overdue since Apr 2025; R18M investment includes MDR service deployment Q4'},
+  {name:'SAST pipeline security scanning',dom:'Cyber & security',eff:'Partially effective',cov:'61%',owner:'VP Eng',gap:'Audit A-04 overdue; 100% on high-risk paths required Aug; 85% overall by Sep'},
+  {name:'POS network segmentation',dom:'Cyber & security',eff:'Partially effective',cov:'0%',owner:'CISO',gap:'110 EOS stores not segmented; segmentation deployment 30 May 2025; Darktrace extension'},
+  {name:'ERP access control — admin accounts',dom:'ERP & finance',eff:'Ineffective',cov:'85%',owner:'CISO',gap:'Audit A-11 overdue 2 quarters; 23 orphaned accounts; single-afternoon task; due 6 June 2025'},
+  {name:'ERP change management & CAB process',dom:'ERP & finance',eff:'Effective',cov:'95%',owner:'CTO',gap:'Reinstated after audit A-01. Emergency change template in place. Monitoring effective.'},
+  {name:'Data retention enforcement — loyalty',dom:'POPIA & legal',eff:'Ineffective',cov:'0%',owner:'CDO',gap:'7yr retention vs 3yr POPIA max; tooling vendor selected; technical enforcement by Jul 2025'},
+  {name:'Information Officer appointment',dom:'POPIA & legal',eff:'Not in place',cov:'0%',owner:'CEO',gap:'Statutory obligation outstanding since Jul 2021; circular board resolution 6 June 2025'},
+  {name:'Privacy impact assessments — AI models',dom:'POPIA & legal',eff:'Partially effective',cov:'64%',owner:'CDO',gap:'9 of 14 models with PIAs; 5 ungoverned models outstanding; completion by Sep 2025'},
+  {name:'Cloud SLA management — Azure MSA',dom:'Cloud & infra',eff:'Partially effective',cov:'70%',owner:'Legal/CPO',gap:'No penalty clause (audit A-09); negotiation with Microsoft underway; credit mechanism target'},
+  {name:'Disaster recovery — WMS platforms',dom:'Supply chain',eff:'Partially effective',cov:'67%',owner:'VP Infra',gap:'DC-1/2 DR current; DC-3 DR last run Nov 2023; DR test scheduled Jun 2025'},
+  {name:'API rate limiting — clinical endpoints',dom:'Cloud & infra',eff:'Ineffective',cov:'0%',owner:'VP Eng',gap:'Audit A-12; no rate limiting on APIM clinical endpoints; deployment 30 June 2025'},
+  {name:'Human review — AI-generated content',dom:'AI & governance',eff:'Not in place',cov:'0%',owner:'CMO/CDO',gap:'GenAI marketing tool generates external content daily without human review; process 30 May'},
+  {name:'Model performance monitoring platform',dom:'AI & governance',eff:'Partially effective',cov:'0%',owner:'CDO',gap:'No monitoring platform; incidents detected by humans not systems; RFP Aug; deploy Oct 2025'},
+  {name:'Platform availability monitoring',dom:'Cloud & infra',eff:'Effective',cov:'94%',owner:'VP Infra',gap:'Darktrace and Azure Monitor active; 99.2% platform SLA; MTTR improving'},
+  {name:'SDLC security — DevSecOps CI/CD',dom:'Cyber & security',eff:'Partially effective',cov:'55%',owner:'VP Eng',gap:'55% programme completion; SAST at 61%; CI/CD not yet to eCommerce'},
+];
+document.getElementById('ctrlBody').innerHTML=CTRLS.map(c=>{
+  const ebc=c.eff==='Effective'?'bg':c.eff==='Partially effective'?'bm':c.eff==='Ineffective'?'bh':'bc';
+  return`<tr><td style="font-weight:700">${c.name}</td><td style="font-size:12px;color:var(--text2)">${c.dom}</td><td><span class="badge ${ebc}">${c.eff}</span></td><td><div style="display:flex;align-items:center;gap:6px"><div style="flex:1;height:8px;background:var(--bg2);border-radius:4px;overflow:hidden"><div style="width:${c.cov};height:100%;background:${parseInt(c.cov)>=70?'#97C459':parseInt(c.cov)>=40?'#EF9F27':'#E24B4A'}"></div></div><span style="font-size:11px;font-weight:700;min-width:28px">${c.cov}</span></div></td><td style="font-size:12px">${c.owner}</td><td style="font-size:12px;color:var(--text2)">${c.gap}</td></tr>`;
+}).join('');
+
+/* Treatment plans */
+const TREATMENTS=[
+  {ref:'R01',name:'ERP modernisation resolution',score:'20/25',col:'#E24B4A',actions:[
+    {date:'15 Jul 2025',title:'Independent health check delivered',status:'scheduled',desc:'Assessor answers 4 binary questions; CTO presents Option A or C to Board immediately'},
+    {date:'31 Jul 2025',title:'Fixed-price conversion with Accenture SA',status:'scheduled',desc:'CPO leads; leverage is credible alternative SI; cap prevents further change requests'},
+    {date:'25 Jul 2025',title:'Phase 3 scope reduction R8–12M agreed',status:'scheduled',desc:'New PD, CDO, CFO agree deferral to Phase 4; reduces Q3 delivery complexity'},
+    {date:'30 Sep 2025',title:'UAT defects below 100',status:'scheduled',desc:'Resolution rate 35/week required; SI to field additional FICO + Basis resource'},
+    {date:'Q4 2025',title:'Go-live confirmation',status:'conditional',desc:'Go-live data migration dry run October; sign-off by 6 owners; ERP legacy retired'},
+  ]},
+  {ref:'R02',name:'Ransomware — retail network',score:'15/25',col:'#E24B4A',actions:[
+    {date:'30 May 2025',title:'Network segmentation — 110 EOS stores',status:'in-progress',desc:'CISO implements within existing infrastructure; R0 additional cost; Darktrace extension'},
+    {date:'14 Jul 2025',title:'R18M cyber investment approved',status:'gate',desc:'Board approval unlocks EDR deployment sprint and MDR service procurement'},
+    {date:'1 Aug 2025',title:'EDR deployment sprint begins',status:'conditional',desc:'CISO accelerated 6-month deployment plan; 75% store coverage target December 2025'},
+    {date:'Q4 2025',title:'MDR service operational',status:'conditional',desc:'Managed detection and response service covering full retail estate; closes A-07'},
+  ]},
+  {ref:'R05',name:'Clinical AI patient harm',score:'20/25',col:'#E24B4A',actions:[
+    {date:'23 May 2025',title:'Technical reactivation lock confirmed',status:'overdue',desc:'CMIO + CTO confirm access control within 48 hours — model cannot be reactivated without Board approval'},
+    {date:'6 Jun 2025',title:'Formal RCA completed',status:'scheduled',desc:'Root cause analysis for both clinical incidents; findings to CDO and CMIO before Board submission'},
+    {date:'30 Jun 2025',title:'Independent clinical validation adviser engaged',status:'scheduled',desc:'Specialist clinical pharmacologist; minimum 100-patient controlled validation trial'},
+    {date:'Q4 2025',title:'Reactivation assessment to Board',status:'conditional',desc:'Full Tier 1 pathway + HPCSA notification + Board written approval required; no earlier than Q4'},
+  ]},
+  {ref:'R06',name:'AI governance deficit',score:'16/25',col:'#C55A11',actions:[
+    {date:'14 Jul 2025',title:'Policy ratified at Board meeting',status:'gate',desc:'AI Ethics & Model Governance Policy (CDO-POL-AI-001); zero deferral acceptable'},
+    {date:'1 Aug 2025',title:'Ethics Panel fully constituted',status:'scheduled',desc:'CDO chair; independent ethics adviser; patient representative; secretariat established'},
+    {date:'31 Oct 2025',title:'All non-clinical ungoverned models governed',status:'scheduled',desc:'HR model, marketing GenAI, warehouse anomaly detector fully governed'},
+    {date:'Q1 2026',title:'AI governance maturity Level 4 confirmed',status:'conditional',desc:'Independent audit complete; Board confirms Level 4; Risk R06 closed'},
+  ]},
+  {ref:'R07',name:'POPIA regulatory enforcement',score:'16/25',col:'#C55A11',actions:[
+    {date:'6 Jun 2025',title:'Information Officer appointed',status:'scheduled',desc:'Circular board resolution; Company Secretary registers with Regulator within 5 days'},
+    {date:'30 May 2025',title:'Retention tooling vendor selected',status:'in-progress',desc:'R7M budget approved; automated retention enforcement operational by July 2025'},
+    {date:'31 Jul 2025',title:'Loyalty data retention purge complete',status:'scheduled',desc:'2.8M member records; 3-year threshold enforced; audit log filed with Information Regulator'},
+    {date:'30 Sep 2025',title:'All PIAs complete for 14 models',status:'scheduled',desc:'Privacy impact assessments; data subject rights process published; cross-border assessed'},
+  ]},
+  {ref:'R22',name:'POS network refresh delay',score:'20/25',col:'#E24B4A',actions:[
+    {date:'30 Jun 2025',title:'Ingenico supply commitment signed',status:'scheduled',desc:'CPO closes commercial negotiation; hardware deliveries begin July 2025'},
+    {date:'20 Jul 2025',title:'Revised programme baseline adopted',status:'scheduled',desc:'Q3 2026 full completion; 110 EOS stores first priority; dual-vendor model'},
+    {date:'31 Aug 2025',title:'50 end-of-support stores completed',status:'scheduled',desc:'Most acute cyber risk reducing from Critical; installation at 8–10 stores/week'},
+    {date:'Dec 2025',title:'60% programme completion',status:'conditional',desc:'KPI target; 390 stores on new hardware; NCR Voyix dispute in formal resolution'},
+  ]},
+];
+const tc=document.getElementById('treatmentCards');
+TREATMENTS.forEach(t=>{
+  const stc={scheduled:'var(--blue)',overdue:'var(--rt)','in-progress':'var(--at)',gate:'var(--navy)',conditional:'var(--gt)'};
+  const stb={scheduled:'var(--bf)',overdue:'var(--rf)','in-progress':'var(--af)',gate:NAVY,conditional:'var(--gf)'};
+  const stl={scheduled:'var(--bt)',overdue:'var(--rt)','in-progress':'var(--at)',gate:'#fff',conditional:'var(--gt)'};
+  const div=document.createElement('div');
+  div.style.cssText=`background:#fff;border:.5px solid var(--border);border-left:4px solid ${t.col};border-radius:6px;padding:14px 16px;margin-bottom:14px`;
+  div.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><div><div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:${t.col}">${t.ref} — ${t.name}</div></div><span class="badge bc" style="font-size:11px">${t.score}</span></div><div>${t.actions.map((a,i)=>`<div class="tl-item"><div class="tl-dot-col"><div class="tl-dot" style="border-color:${stc[a.status]||'#888'};background:${stb[a.status]||'#eee'}"></div>${i<t.actions.length-1?`<div class="tl-line-v"></div>`:''}</div><div class="tl-body"><div class="tl-date">${a.date}</div><div style="display:flex;align-items:center;gap:8px;margin-bottom:2px"><div class="tl-title">${a.title}</div><span style="font-size:10px;font-weight:700;padding:1px 7px;border-radius:3px;background:${stb[a.status]};color:${stl[a.status]};white-space:nowrap">${a.status.replace('-',' ').toUpperCase()}</span></div><div class="tl-desc">${a.desc}</div></div></div>`).join('')}</div>`;
+  tc.appendChild(div);
+});
+
+/* Audit age chart */
+new Chart(document.getElementById('auditAgeChart'),{type:'bar',data:{labels:['< 30 days','30–60 days','60–90 days','> 90 days (overdue threshold)'],datasets:[{data:[2,4,3,3],backgroundColor:['#97C459','#FFF3CD','#EF9F27','#E24B4A'],borderWidth:0}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{display:false},ticks:{color:'#595959',font:{size:11}}},y:{grid:{color:'rgba(0,0,0,0.05)'},ticks:{color:'#595959',font:{size:11},stepSize:1}}}}});
+
+/* Trajectory chart */
+new Chart(document.getElementById('trajChart'),{type:'line',data:{
+  labels:['Q1 FY24','Q2 FY24','Q3 FY24','Q4 FY24','Q1 FY25','Q2 FY25','Q3 FY25 (proj)','Q4 FY25 (proj)'],
+  datasets:[
+    {label:'Actual score',data:[62,66,68,65,68,74,null,null],borderColor:'#E24B4A',backgroundColor:'rgba(228,75,74,.08)',borderWidth:2.5,pointBackgroundColor:'#E24B4A',pointRadius:4,fill:true,tension:.3},
+    {label:'Projected score',data:[null,null,null,null,null,74,62,60],borderColor:'#EF9F27',backgroundColor:'rgba(239,159,39,.06)',borderWidth:2,pointBackgroundColor:'#EF9F27',pointRadius:4,borderDash:[6,3],fill:true,tension:.3},
+    {label:'Threshold',data:[60,60,60,60,60,60,60,60],borderColor:'#1E6B3C',borderWidth:1.5,borderDash:[6,4],pointRadius:0},
+    {label:'Aspiration',data:[null,null,null,null,null,null,null,55],borderColor:'#1E6B3C',borderWidth:1,borderDash:[2,4],pointRadius:3,pointBackgroundColor:'#1E6B3C'},
+  ]
+},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{min:50,max:80,grid:{color:'rgba(0,0,0,0.05)'},ticks:{color:'#595959',font:{size:11}}},x:{grid:{display:false},ticks:{color:'#595959',font:{size:11}}}}}});
+</script>
+</body>
+</html>
